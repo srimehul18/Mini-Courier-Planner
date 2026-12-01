@@ -1,0 +1,136 @@
+{
+    "measured_at": "2026-11-24T18:58:05+05:30",
+    "dataset_sizes": [
+        10,
+        50,
+        100,
+        500,
+        1000
+    ],
+    "repeats": 5,
+    "seed": 42,
+    "python_version": "3.14.2",
+    "knapsack_capacity": 100,
+    "results": [
+        {
+            "algorithm": "Merge Sort",
+            "input_size": 10,
+            "runtime_ms": 0.0177,
+            "peak_memory_kib": 0.156
+        },
+        {
+            "algorithm": "0/1 Knapsack",
+            "input_size": 10,
+            "runtime_ms": 0.505,
+            "peak_memory_kib": 25.148
+        },
+        {
+            "algorithm": "Dijkstra",
+            "input_size": 10,
+            "runtime_ms": 0.0198,
+            "peak_memory_kib": 1.055
+        },
+        {
+            "algorithm": "Nearest Neighbour TSP",
+            "input_size": 10,
+            "runtime_ms": 0.2997,
+            "peak_memory_kib": 2.375
+        },
+        {
+            "algorithm": "Merge Sort",
+            "input_size": 50,
+            "runtime_ms": 0.1888,
+            "peak_memory_kib": 0.781
+        },
+        {
+            "algorithm": "0/1 Knapsack",
+            "input_size": 50,
+            "runtime_ms": 1.7222,
+            "peak_memory_kib": 124.273
+        },
+        {
+            "algorithm": "Dijkstra",
+            "input_size": 50,
+            "runtime_ms": 0.1489,
+            "peak_memory_kib": 3.789
+        },
+        {
+            "algorithm": "Nearest Neighbour TSP",
+            "input_size": 50,
+            "runtime_ms": 5.7362,
+            "peak_memory_kib": 7.953
+        },
+        {
+            "algorithm": "Merge Sort",
+            "input_size": 100,
+            "runtime_ms": 0.4856,
+            "peak_memory_kib": 1.562
+        },
+        {
+            "algorithm": "0/1 Knapsack",
+            "input_size": 100,
+            "runtime_ms": 5.1533,
+            "peak_memory_kib": 208.688
+        },
+        {
+            "algorithm": "Dijkstra",
+            "input_size": 100,
+            "runtime_ms": 0.1239,
+            "peak_memory_kib": 7.977
+        },
+        {
+            "algorithm": "Nearest Neighbour TSP",
+            "input_size": 100,
+            "runtime_ms": 13.1507,
+            "peak_memory_kib": 18.0
+        },
+        {
+            "algorithm": "Merge Sort",
+            "input_size": 500,
+            "runtime_ms": 1.7064,
+            "peak_memory_kib": 7.812
+        },
+        {
+            "algorithm": "0/1 Knapsack",
+            "input_size": 500,
+            "runtime_ms": 13.9171,
+            "peak_memory_kib": 737.406
+        },
+        {
+            "algorithm": "Dijkstra",
+            "input_size": 500,
+            "runtime_ms": 0.8078,
+            "peak_memory_kib": 41.227
+        },
+        {
+            "algorithm": "Nearest Neighbour TSP",
+            "input_size": 500,
+            "runtime_ms": 515.8122,
+            "peak_memory_kib": 79.461
+        },
+        {
+            "algorithm": "Merge Sort",
+            "input_size": 1000,
+            "runtime_ms": 4.7644,
+            "peak_memory_kib": 15.625
+        },
+        {
+            "algorithm": "0/1 Knapsack",
+            "input_size": 1000,
+            "runtime_ms": 30.9124,
+            "peak_memory_kib": 1270.531
+        },
+        {
+            "algorithm": "Dijkstra",
+            "input_size": 1000,
+            "runtime_ms": 2.532,
+            "peak_memory_kib": 84.617
+        },
+        {
+            "algorithm": "Nearest Neighbour TSP",
+            "input_size": 1000,
+            "runtime_ms": 2602.0283,
+            "peak_memory_kib": 159.195
+        }
+    ]
+}
