@@ -1,7 +1,6 @@
-
+import { API } from '../config'
 import { useEffect, useMemo, useState } from 'react'
 
-const API = 'http://127.0.0.1:5000'
 
 const fieldClass = 'w-full rounded-xl border border-white/10 bg-[#0d0d12] p-3 text-white outline-none focus:border-red-500'
 

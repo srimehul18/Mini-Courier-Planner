@@ -26,7 +26,8 @@
     "Hauz Khas": {
         "Uttam Nagar": 7,
         "Rohini": 2,
-        "Arjan Garh": 3
+        "Arjan Garh": 3,
+        "Green Park": 5.0
     },
     "Arjan Garh": {
         "Rohini": 6,
@@ -37,6 +38,11 @@
     },
     "Greater Kailash": {
         "Rohini": 25.0,
-        "Dwarka": 15.0
+        "Dwarka": 15.0,
+        "Green Park": 7.0
+    },
+    "Green Park": {
+        "Hauz Khas": 5.0,
+        "Greater Kailash": 7.0
     }
 }

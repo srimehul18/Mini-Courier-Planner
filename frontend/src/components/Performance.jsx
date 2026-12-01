@@ -1,4 +1,4 @@
-
+import { API } from '../config'
 import { useEffect, useState } from 'react'
 import { Line } from 'react-chartjs-2'
 import {
@@ -37,7 +37,7 @@ function Performance() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch('http://127.0.0.1:5000/api/advanced-performance')
+    fetch(`${API}/api/advanced-performance`)
       .then((response) => {
         if (!response.ok) throw new Error('Unable to load benchmark data')
         return response.json()

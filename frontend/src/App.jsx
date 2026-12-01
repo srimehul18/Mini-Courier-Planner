@@ -1,4 +1,4 @@
-
+import { API } from './config'
 import { useEffect, useState } from 'react'
 import Sidebar from './components/Sidebar'
 import Overview from './pages/Overview'
@@ -7,7 +7,6 @@ import LocationManagement from './pages/LocationManagement'
 import RoutePlanner from './pages/RoutePlanner'
 import PerformancePage from './pages/PerformancePage'
 
-const API = 'http://127.0.0.1:5000'
 
 function App() {
   const [activePage, setActivePage] = useState('overview')
