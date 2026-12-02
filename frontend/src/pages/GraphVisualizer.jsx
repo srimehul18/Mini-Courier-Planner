@@ -21,7 +21,7 @@ const LOCATION_POSITIONS = {
   'Dwarka': { x: 370, y: 150 },
   'Uttam Nagar': { x: 370, y: 550 },
 
-  'Narela': { x: 700, y: 20 },
+  'Narela': { x: 370, y: 20 },
   'Rohini': { x: 700, y: 350 },
 
   'Greater Kailash': { x: 1030, y: 150 },
@@ -335,10 +335,19 @@ export default function GraphVisualizer({ result }) {
       const current = routeIndices.includes(animationStep)
       const completed = routeIndices.some(index => index < animationStep)
 
-      const handles = getConnectionHandles(
-        positionMap[edge.source],
-        positionMap[edge.target]
-      )
+      let handles = getConnectionHandles(
+  positionMap[edge.source],
+  positionMap[edge.target]
+)
+
+if (
+  [edge.source, edge.target].includes('Dwarka') &&
+  [edge.source, edge.target].includes('Narela')
+) {
+  handles = edge.source === 'Dwarka'
+    ? { sourceHandle: 's-top', targetHandle: 't-bottom' }
+    : { sourceHandle: 's-bottom', targetHandle: 't-top' }
+}
 
       return {
         id: edge.id,
