@@ -6,187 +6,445 @@ import {
   Controls,
   MiniMap,
   Handle,
-  Position
+  Position,
+  EdgeLabelRenderer,
+  getSmoothStepPath
 } from '@xyflow/react'
+
 import '@xyflow/react/dist/style.css'
 import { API } from '../config'
 
+// Fixed cross-style positions
+const LOCATION_POSITIONS = {
+  'W': { x: 40, y: 350 },
+
+  'Dwarka': { x: 370, y: 150 },
+  'Uttam Nagar': { x: 370, y: 550 },
+
+  'Narela': { x: 700, y: 20 },
+  'Rohini': { x: 700, y: 350 },
+
+  'Greater Kailash': { x: 1030, y: 150 },
+  'Hauz Khas': { x: 1030, y: 550 },
+
+  'Green Park': { x: 1360, y: 20 },
+  'Arjan Garh': { x: 1360, y: 400 }
+}
+
+// Clean location node with four connection points
 function LocationNode({ data }) {
+  const handleClass = '!h-2 !w-2 !border-2 !border-[#111820] !bg-emerald-400'
+
   return (
-    <div className={`min-w-[135px] rounded-xl border px-5 py-3 text-center transition-all duration-300 ${
-      data.highlighted
-        ? 'border-cyan-300 bg-gradient-to-br from-emerald-400 to-cyan-600 shadow-[0_0_25px_rgba(34,211,238,0.7)]'
-        : 'border-emerald-400/30 bg-gradient-to-br from-emerald-700 to-emerald-900'
-    }`}>
-      <Handle type="target" position={Position.Top} />
-      <div className="text-[10px] font-semibold uppercase tracking-widest text-emerald-100">
+    <div
+      className={`relative min-w-[145px] rounded-xl border px-4 py-3 text-center transition-all duration-300 ${
+        data.highlighted
+          ? 'border-emerald-400 bg-[#123b32] shadow-[0_0_14px_rgba(16,185,129,0.2)]'
+          : 'border-slate-600 bg-[#202a35]'
+      }`}
+    >
+      <Handle
+        id="t-top"
+        type="target"
+        position={Position.Top}
+        className={handleClass}
+      />
+      <Handle
+        id="s-top"
+        type="source"
+        position={Position.Top}
+        className={handleClass}
+      />
+
+      <Handle
+        id="t-right"
+        type="target"
+        position={Position.Right}
+        className={handleClass}
+      />
+      <Handle
+        id="s-right"
+        type="source"
+        position={Position.Right}
+        className={handleClass}
+      />
+
+      <Handle
+        id="t-bottom"
+        type="target"
+        position={Position.Bottom}
+        className={handleClass}
+      />
+      <Handle
+        id="s-bottom"
+        type="source"
+        position={Position.Bottom}
+        className={handleClass}
+      />
+
+      <Handle
+        id="t-left"
+        type="target"
+        position={Position.Left}
+        className={handleClass}
+      />
+      <Handle
+        id="s-left"
+        type="source"
+        position={Position.Left}
+        className={handleClass}
+      />
+
+      <p className="text-[9px] font-semibold uppercase tracking-widest text-emerald-300">
         {data.highlighted ? 'Selected Route' : 'Location'}
-      </div>
-      <div className="mt-1 text-sm font-bold text-white">
+      </p>
+
+      <p className="mt-1 text-sm font-semibold text-white">
         {data.label}
-      </div>
-      <Handle type="source" position={Position.Bottom} />
+      </p>
     </div>
   )
 }
 
-const nodeTypes = { location: LocationNode }
+// Determine which sides of nodes should connect
+function getConnectionHandles(source, target) {
+  const dx = target.x - source.x
+  const dy = target.y - source.y
+
+  if (Math.abs(dx) > Math.abs(dy)) {
+    return dx >= 0
+      ? { sourceHandle: 's-right', targetHandle: 't-left' }
+      : { sourceHandle: 's-left', targetHandle: 't-right' }
+  }
+
+  return dy >= 0
+    ? { sourceHandle: 's-bottom', targetHandle: 't-top' }
+    : { sourceHandle: 's-top', targetHandle: 't-bottom' }
+}
+
+// Custom weighted road edge
+function TracedEdge({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  data,
+  label
+}) {
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
+    sourceX,
+    sourceY,
+    sourcePosition,
+    targetX,
+    targetY,
+    targetPosition,
+    borderRadius: 8,
+    offset: 25
+  })
+
+  const active = data?.current || data?.completed
+
+  return (
+    <>
+      <path
+        id={`route-edge-${id}`}
+        d={edgePath}
+        fill="none"
+        stroke={active ? '#10b981' : '#64748b'}
+        strokeWidth={data?.current ? 4 : data?.completed ? 3 : 1.8}
+        strokeLinecap="round"
+        style={{
+          opacity: active ? 1 : 0.45,
+          transition: 'all 0.3s ease'
+        }}
+      />
+
+      {data?.current && (
+        <circle r="5" fill="#ffffff">
+          <animateMotion
+            dur="1.5s"
+            repeatCount="indefinite"
+            path={edgePath}
+          />
+        </circle>
+      )}
+
+      {label && (
+        <EdgeLabelRenderer>
+          <div
+            className="nodrag nopan rounded-md border border-slate-700 bg-[#17212b] px-2 py-1 text-[11px] font-semibold text-emerald-300"
+            style={{
+              position: 'absolute',
+              transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+              pointerEvents: 'none'
+            }}
+          >
+            {label}
+          </div>
+        </EdgeLabelRenderer>
+      )}
+    </>
+  )
+}
+
+const nodeTypes = {
+  location: LocationNode
+}
+
+const edgeTypes = {
+  traced: TracedEdge
+}
 
 export default function GraphVisualizer({ result }) {
-  const [baseNodes, setBaseNodes] = useState([])
-  const [baseEdges, setBaseEdges] = useState([])
-  const [error, setError] = useState('')
+  const [graph, setGraph] = useState({})
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [view, setView] = useState('complete')
 
+  const [playing, setPlaying] = useState(false)
+  const [animationStep, setAnimationStep] = useState(0)
+  const [speed, setSpeed] = useState(1000)
+
+  // Actual route generated by the backend
+  const path = useMemo(() => {
+    return Array.isArray(result?.complete_path)
+      ? result.complete_path.map(String)
+      : []
+  }, [result])
+
+  // Load graph
   useEffect(() => {
     fetch(`${API}/api/locations`)
       .then(res => {
         if (!res.ok) throw new Error('Unable to load graph')
         return res.json()
       })
-      .then(data => {
-        const graph = data.graph || data
-        const names = Object.keys(graph)
-
-        const newNodes = names.map((name, i) => ({
-          id: name,
-          type: 'location',
-          position: {
-            x: 120 + (i % 3) * 270,
-            y: 90 + Math.floor(i / 3) * 190
-          },
-          data: { label: name }
-        }))
-
-        const seen = new Set()
-
-        const newEdges = Object.entries(graph).flatMap(([from, neighbours]) =>
-          Object.entries(neighbours).map(([to, weight]) => {
-            const key = [from, to].sort().join('|')
-
-            if (seen.has(key)) return null
-            seen.add(key)
-
-            return {
-              id: key,
-              source: from,
-              target: to,
-              label: String(weight),
-              type: 'smoothstep',
-              style: {
-                stroke: '#64748b',
-                strokeWidth: 2
-              },
-              labelStyle: {
-                fill: '#e2e8f0',
-                fontWeight: 700,
-                fontSize: 12
-              },
-              labelBgStyle: {
-                fill: '#1e293b',
-                fillOpacity: 1
-              },
-              labelBgPadding: [7, 4],
-              labelBgBorderRadius: 5
-            }
-          }).filter(Boolean)
-        )
-
-        setBaseNodes(newNodes)
-        setBaseEdges(newEdges)
-      })
+      .then(data => setGraph(data.graph || data))
       .catch(err => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
 
-  // Actual Dijkstra path returned by backend
-  const selectedPath = Array.isArray(result?.complete_path)
-    ? result.complete_path.map(String)
-    : []
+  // Reset animation when route changes
+  useEffect(() => {
+    setPlaying(false)
+    setAnimationStep(0)
+  }, [path])
 
-  const routeEdges = useMemo(() => {
-    const selected = new Set()
+  // Animation controller
+  useEffect(() => {
+    if (!playing || path.length < 2) return
 
-    for (let i = 0; i < selectedPath.length - 1; i++) {
-      selected.add(
-        [selectedPath[i], selectedPath[i + 1]].sort().join('|')
+    if (animationStep >= path.length - 1) {
+      setPlaying(false)
+      return
+    }
+
+    const timer = setTimeout(() => {
+      setAnimationStep(step => step + 1)
+    }, speed)
+
+    return () => clearTimeout(timer)
+  }, [playing, animationStep, path.length, speed])
+
+  // Build graph data and remove duplicate undirected roads
+  const graphData = useMemo(() => {
+    const names = Object.keys(graph)
+    const seen = new Set()
+
+    const edges = Object.entries(graph).flatMap(([from, neighbours]) =>
+      Object.entries(neighbours || {}).map(([to, weight]) => {
+        const id = [from, to].sort().join('|')
+
+        if (seen.has(id)) return null
+        seen.add(id)
+
+        return { id, source: from, target: to, weight }
+      }).filter(Boolean)
+    )
+
+    return { names, edges }
+  }, [graph])
+
+  const selectedNodes = useMemo(
+    () => new Set(path),
+    [path]
+  )
+
+  const pathEdgeIds = useMemo(() => {
+    const ids = new Set()
+
+    for (let i = 0; i < path.length - 1; i++) {
+      ids.add([path[i], path[i + 1]].sort().join('|'))
+    }
+
+    return ids
+  }, [path])
+
+  // Fixed positions instead of data-order grid positions
+  const allNodes = useMemo(() => {
+    return graphData.names.map((name, i) => {
+      const highlighted = selectedNodes.has(name)
+
+      const position = LOCATION_POSITIONS[name] || {
+        x: 100 + (i % 3) * 340,
+        y: 850 + Math.floor(i / 3) * 180
+      }
+
+      return {
+        id: name,
+        type: 'location',
+        position,
+        data: {
+          label: name,
+          highlighted
+        },
+        style: {
+          opacity:
+            path.length === 0 || highlighted ? 1 : 0.35
+        }
+      }
+    })
+  }, [graphData.names, selectedNodes, path.length])
+
+  // Position lookup for edge direction
+  const positionMap = useMemo(() => {
+    const map = {}
+
+    allNodes.forEach(node => {
+      map[node.id] = node.position
+    })
+
+    return map
+  }, [allNodes])
+
+  // Build weighted edges with animation states
+  const allEdges = useMemo(() => {
+    return graphData.edges.map(edge => {
+      const routeIndices = []
+
+      for (let i = 0; i < path.length - 1; i++) {
+        const key = [path[i], path[i + 1]].sort().join('|')
+
+        if (key === edge.id) routeIndices.push(i)
+      }
+
+      const isRoute = routeIndices.length > 0
+      const current = routeIndices.includes(animationStep)
+      const completed = routeIndices.some(index => index < animationStep)
+
+      const handles = getConnectionHandles(
+        positionMap[edge.source],
+        positionMap[edge.target]
       )
-    }
 
-    return selected
-  }, [selectedPath])
-
-  const nodes = useMemo(() => baseNodes.map(node => {
-    const highlighted = selectedPath.includes(node.id)
-
-    return {
-      ...node,
-      data: {
-        ...node.data,
-        highlighted
-      },
-      style: {
-        opacity: selectedPath.length === 0 || highlighted ? 1 : 0.3
+      return {
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        sourceHandle: handles.sourceHandle,
+        targetHandle: handles.targetHandle,
+        label: String(edge.weight),
+        type: 'traced',
+        data: {
+          current: playing && current,
+          completed
+        },
+        style: {
+          opacity:
+            view === 'optimized'
+              ? 1
+              : path.length === 0 || isRoute
+                ? 1
+                : 0.45
+        },
+        labelStyle: {
+          fill: '#a7f3d0',
+          fontWeight: 600
+        }
       }
+    })
+  }, [graphData.edges, path, animationStep, playing, view, positionMap])
+
+  // Complete and optimized graph views
+  const nodes = useMemo(() => {
+    if (view === 'complete') return allNodes
+
+    return allNodes.filter(node =>
+      selectedNodes.has(node.id)
+    )
+  }, [view, allNodes, selectedNodes])
+
+  const edges = useMemo(() => {
+    if (view === 'complete') return allEdges
+
+    return allEdges.filter(edge =>
+      pathEdgeIds.has(edge.id)
+    )
+  }, [view, allEdges, pathEdgeIds])
+
+  function playAnimation() {
+    if (path.length < 2) return
+
+    if (animationStep >= path.length - 1) {
+      setAnimationStep(0)
     }
-  }), [baseNodes, selectedPath])
 
-  const edges = useMemo(() => baseEdges.map(edge => {
-    const highlighted = routeEdges.has(edge.id)
-
-    return {
-      ...edge,
-      animated: highlighted,
-      style: {
-        stroke: highlighted ? '#00ffad' : '#475569',
-        strokeWidth: highlighted ? 5 : 1.5,
-        opacity: selectedPath.length === 0 || highlighted ? 1 : 0.15,
-        filter: highlighted
-          ? 'drop-shadow(0 0 7px #00ffad)'
-          : 'none'
-      },
-      labelStyle: {
-        fill: highlighted ? '#00ffad' : '#94a3b8',
-        fontWeight: 800,
-        fontSize: 12
-      },
-      labelBgStyle: {
-        fill: highlighted ? '#064e3b' : '#1e293b',
-        fillOpacity: 1
-      }
-    }
-  }), [baseEdges, routeEdges, selectedPath])
-
-  const stats = {
-    locations: baseNodes.length,
-    connections: baseEdges.length
+    setView('optimized')
+    setPlaying(true)
   }
 
-  if (loading) return <p className="text-gray-400">Loading graph...</p>
-  if (error) return <p className="text-red-400">{error}</p>
+  function pauseAnimation() {
+    setPlaying(false)
+  }
+
+  function replayAnimation() {
+    setPlaying(false)
+    setAnimationStep(0)
+    setView('optimized')
+  }
+
+  if (loading) {
+    return <p className="text-gray-400">Loading graph...</p>
+  }
+
+  if (error) {
+    return <p className="text-red-400">{error}</p>
+  }
+
+  const currentLocation =
+    path.length > 0
+      ? path[Math.min(animationStep, path.length - 1)]
+      : ''
 
   return (
     <div className="space-y-5">
 
+      {/* Header */}
       <div>
-        <p className="text-sm text-gray-400">
+        <p className="text-xs font-semibold tracking-widest text-emerald-400">
           NETWORK ANALYSIS / ROAD CONNECTIVITY
         </p>
-        <h2 className="mt-1 text-2xl font-bold">
+
+        <h2 className="mt-1 text-2xl font-bold text-white">
           Delivery Network
         </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Dijkstra shortest-path visualization
+
+        <p className="mt-1 text-sm text-gray-400">
+          A structured view of locations and weighted road connections.
         </p>
       </div>
 
+      {/* Statistics */}
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-xl border border-white/10 bg-[#17171f] p-4">
           <p className="text-xs uppercase tracking-wider text-gray-500">
             Total Locations
           </p>
           <p className="mt-2 text-3xl font-bold text-emerald-400">
-            {stats.locations}
+            {graphData.names.length}
           </p>
         </div>
 
@@ -195,92 +453,228 @@ export default function GraphVisualizer({ result }) {
             Road Connections
           </p>
           <p className="mt-2 text-3xl font-bold text-blue-400">
-            {stats.connections}
+            {graphData.edges.length}
           </p>
         </div>
       </div>
 
+      {/* Graph view selector */}
+      <div className="rounded-xl border border-white/10 bg-[#17171f] p-4">
+        <h3 className="mb-3 font-semibold text-white">
+          Choose Graph View
+        </h3>
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => {
+              setPlaying(false)
+              setView('complete')
+            }}
+            className={`rounded-lg px-5 py-3 text-sm font-semibold ${
+              view === 'complete'
+                ? 'bg-emerald-600 text-white'
+                : 'border border-white/10 text-gray-400 hover:bg-white/5'
+            }`}
+          >
+            Complete Graph
+          </button>
+
+          <button
+            onClick={() => {
+              setPlaying(false)
+              setView('optimized')
+            }}
+            disabled={path.length < 2}
+            className={`rounded-lg px-5 py-3 text-sm font-semibold disabled:opacity-40 ${
+              view === 'optimized'
+                ? 'bg-emerald-600 text-white'
+                : 'border border-white/10 text-gray-400 hover:bg-white/5'
+            }`}
+          >
+            Optimized Route
+          </button>
+        </div>
+
+        <p className="mt-3 text-xs text-gray-500">
+          {view === 'complete'
+            ? 'All locations and road connections are displayed.'
+            : 'Only locations and roads used by the calculated route are displayed.'}
+        </p>
+      </div>
+
+      {/* Animation controls */}
       <div className="rounded-xl border border-white/10 bg-[#17171f] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-semibold">Algorithm Selected Route</h3>
+            <h3 className="font-semibold text-white">Route Animation</h3>
             <p className="mt-1 text-xs text-gray-400">
-              Automatically highlighted using the backend's Dijkstra path
+              Watch the selected route being traced.
             </p>
           </div>
 
-          {selectedPath.length > 0 ? (
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
-              ● Route Active
-            </span>
-          ) : (
-            <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-gray-400">
-              No route generated
-            </span>
-          )}
-        </div>
-
-        {selectedPath.length > 0 && (
-          <>
-            <p className="mt-4 break-words text-sm leading-7 text-emerald-300">
-              {selectedPath.join(' → ')}
-            </p>
-            <p className="mt-2 text-xs text-gray-400">
-              {selectedPath.length - 1} road segments in the selected path
-            </p>
-          </>
-        )}
-      </div>
-
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111820] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <div>
-            <h3 className="font-semibold text-white">Network Map</h3>
-            <p className="text-xs text-gray-500">
-              Drag nodes to rearrange · Zoom to explore
-            </p>
-          </div>
-
-          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
-            ● Live Graph
+          <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
+            {playing ? '● Playing' : '● Paused'}
           </span>
         </div>
 
-        <div style={{ height: 570 }}>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            onClick={playAnimation}
+            disabled={path.length < 2}
+            className="rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
+          >
+            ▶ Play
+          </button>
+
+          <button
+            onClick={pauseAnimation}
+            className="rounded-lg border border-white/10 px-5 py-2 text-sm text-gray-300"
+          >
+            ⏸ Pause
+          </button>
+
+          <button
+            onClick={replayAnimation}
+            disabled={path.length < 2}
+            className="rounded-lg border border-white/10 px-5 py-2 text-sm text-gray-300 disabled:opacity-40"
+          >
+            ↺ Replay
+          </button>
+
+          <select
+            value={speed}
+            onChange={e => setSpeed(Number(e.target.value))}
+            className="rounded-lg border border-white/10 bg-[#111820] px-3 py-2 text-sm text-white"
+          >
+            <option value={1800}>Slow</option>
+            <option value={1000}>Normal</option>
+            <option value={450}>Fast</option>
+          </select>
+        </div>
+
+        {path.length >= 2 && (
+          <>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                style={{
+                  width: `${(animationStep / (path.length - 1)) * 100}%`
+                }}
+              />
+            </div>
+
+            <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-gray-400">
+              <span>
+                Current location:{' '}
+                <strong className="text-emerald-400">
+                  {currentLocation}
+                </strong>
+              </span>
+
+              <span>
+                Segment {Math.min(animationStep + 1, path.length - 1)} / {path.length - 1}
+              </span>
+            </div>
+          </>
+        )}
+
+        {path.length < 2 && (
+          <p className="mt-3 text-xs text-amber-400">
+            Generate a delivery plan to activate route animation.
+          </p>
+        )}
+      </div>
+
+      {/* Route summary */}
+      {path.length > 0 && (
+        <div className="rounded-xl border border-white/10 bg-[#17171f] p-4">
+          <h3 className="font-semibold text-white">
+            Algorithm Selected Path
+          </h3>
+
+          <p className="mt-3 break-words text-sm leading-7 text-emerald-300">
+            {path.join(' → ')}
+          </p>
+
+          <p className="mt-2 text-xs text-gray-400">
+            {path.length} path vertices · {path.length - 1} road segments
+          </p>
+        </div>
+      )}
+
+      {/* Graph */}
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111820] shadow-xl">
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+          <div>
+            <h3 className="font-semibold text-white">
+              {view === 'complete'
+                ? 'Complete Road Network'
+                : 'Optimized Route Visualization'}
+            </h3>
+
+            <p className="text-xs text-gray-500">
+              Fixed cross layout · Weighted road connections
+            </p>
+          </div>
+
+          <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
+            ● {view === 'complete' ? 'Full Network' : 'Selected Route'}
+          </span>
+        </div>
+
+        <div style={{ height: 680 }}>
           <ReactFlow
+            key={view}
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             fitView
-            fitViewOptions={{ padding: 0.2 }}
-            nodesDraggable
+            fitViewOptions={{ padding: 0.15 }}
+            nodesDraggable={false}
             nodesConnectable={false}
+            elementsSelectable={false}
             proOptions={{ hideAttribution: true }}
           >
-            <Background color="#334155" gap={24} size={1} />
+            <Background
+              color="#263746"
+              gap={28}
+              size={1}
+            />
+
             <Controls />
+
             <MiniMap
               nodeColor={node =>
-                selectedPath.includes(node.id) ? '#00ffad' : '#10b981'
+                node.data.highlighted ? '#10b981' : '#64748b'
               }
               maskColor="rgba(0,0,0,0.65)"
-              style={{ background: '#1e293b' }}
+              style={{ background: '#17212b' }}
             />
           </ReactFlow>
         </div>
 
+        {/* Legend */}
         <div className="flex flex-wrap gap-6 border-t border-white/10 px-5 py-4 text-xs text-gray-400">
           <span className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-sm bg-emerald-500" />
-            Location
+            Selected Location
           </span>
+
           <span className="flex items-center gap-2">
-            <span className="h-[2px] w-5 bg-slate-400" />
+            <span className="h-[2px] w-5 bg-slate-500" />
             Other Roads
           </span>
+
           <span className="flex items-center gap-2">
-            <span className="h-[3px] w-5 bg-emerald-400 shadow-[0_0_6px_#00ffad]" />
-            Dijkstra Route
+            <span className="h-[3px] w-5 bg-emerald-400" />
+            Selected Route
+          </span>
+
+          <span className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-white" />
+            Moving Tracer
           </span>
         </div>
       </div>
