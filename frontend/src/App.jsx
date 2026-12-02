@@ -81,7 +81,7 @@ function App() {
     ),
 
     locations: <LocationManagement />,
-    graph: <GraphVisualizer />,
+    graph: <GraphVisualizer result={result} />,
     routes: <RoutePlanner result={result} />,
     performance: <PerformancePage />
   }

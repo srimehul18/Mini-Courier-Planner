@@ -13,10 +13,14 @@ import { API } from '../config'
 
 function LocationNode({ data }) {
   return (
-    <div className="min-w-[135px] rounded-xl border border-emerald-400/40 bg-gradient-to-br from-emerald-600 to-emerald-800 px-5 py-3 text-center shadow-lg shadow-emerald-950/40">
+    <div className={`min-w-[135px] rounded-xl border px-5 py-3 text-center transition-all duration-300 ${
+      data.highlighted
+        ? 'border-cyan-300 bg-gradient-to-br from-emerald-400 to-cyan-600 shadow-[0_0_25px_rgba(34,211,238,0.7)]'
+        : 'border-emerald-400/30 bg-gradient-to-br from-emerald-700 to-emerald-900'
+    }`}>
       <Handle type="target" position={Position.Top} />
-      <div className="text-[10px] font-semibold uppercase tracking-widest text-emerald-200">
-        Location
+      <div className="text-[10px] font-semibold uppercase tracking-widest text-emerald-100">
+        {data.highlighted ? 'Selected Route' : 'Location'}
       </div>
       <div className="mt-1 text-sm font-bold text-white">
         {data.label}
@@ -28,9 +32,9 @@ function LocationNode({ data }) {
 
 const nodeTypes = { location: LocationNode }
 
-export default function GraphVisualizer() {
-  const [nodes, setNodes] = useState([])
-  const [edges, setEdges] = useState([])
+export default function GraphVisualizer({ result }) {
+  const [baseNodes, setBaseNodes] = useState([])
+  const [baseEdges, setBaseEdges] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -42,7 +46,6 @@ export default function GraphVisualizer() {
       })
       .then(data => {
         const graph = data.graph || data
-
         const names = Object.keys(graph)
 
         const newNodes = names.map((name, i) => ({
@@ -60,6 +63,7 @@ export default function GraphVisualizer() {
         const newEdges = Object.entries(graph).flatMap(([from, neighbours]) =>
           Object.entries(neighbours).map(([to, weight]) => {
             const key = [from, to].sort().join('|')
+
             if (seen.has(key)) return null
             seen.add(key)
 
@@ -67,9 +71,8 @@ export default function GraphVisualizer() {
               id: key,
               source: from,
               target: to,
-              label: `${weight} km`,
+              label: String(weight),
               type: 'smoothstep',
-              animated: false,
               style: {
                 stroke: '#64748b',
                 strokeWidth: 2
@@ -89,17 +92,75 @@ export default function GraphVisualizer() {
           }).filter(Boolean)
         )
 
-        setNodes(newNodes)
-        setEdges(newEdges)
+        setBaseNodes(newNodes)
+        setBaseEdges(newEdges)
       })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false))
   }, [])
 
-  const stats = useMemo(() => ({
-    locations: nodes.length,
-    connections: edges.length
-  }), [nodes, edges])
+  // Actual Dijkstra path returned by backend
+  const selectedPath = Array.isArray(result?.complete_path)
+    ? result.complete_path.map(String)
+    : []
+
+  const routeEdges = useMemo(() => {
+    const selected = new Set()
+
+    for (let i = 0; i < selectedPath.length - 1; i++) {
+      selected.add(
+        [selectedPath[i], selectedPath[i + 1]].sort().join('|')
+      )
+    }
+
+    return selected
+  }, [selectedPath])
+
+  const nodes = useMemo(() => baseNodes.map(node => {
+    const highlighted = selectedPath.includes(node.id)
+
+    return {
+      ...node,
+      data: {
+        ...node.data,
+        highlighted
+      },
+      style: {
+        opacity: selectedPath.length === 0 || highlighted ? 1 : 0.3
+      }
+    }
+  }), [baseNodes, selectedPath])
+
+  const edges = useMemo(() => baseEdges.map(edge => {
+    const highlighted = routeEdges.has(edge.id)
+
+    return {
+      ...edge,
+      animated: highlighted,
+      style: {
+        stroke: highlighted ? '#00ffad' : '#475569',
+        strokeWidth: highlighted ? 5 : 1.5,
+        opacity: selectedPath.length === 0 || highlighted ? 1 : 0.15,
+        filter: highlighted
+          ? 'drop-shadow(0 0 7px #00ffad)'
+          : 'none'
+      },
+      labelStyle: {
+        fill: highlighted ? '#00ffad' : '#94a3b8',
+        fontWeight: 800,
+        fontSize: 12
+      },
+      labelBgStyle: {
+        fill: highlighted ? '#064e3b' : '#1e293b',
+        fillOpacity: 1
+      }
+    }
+  }), [baseEdges, routeEdges, selectedPath])
+
+  const stats = {
+    locations: baseNodes.length,
+    connections: baseEdges.length
+  }
 
   if (loading) return <p className="text-gray-400">Loading graph...</p>
   if (error) return <p className="text-red-400">{error}</p>
@@ -115,7 +176,7 @@ export default function GraphVisualizer() {
           Delivery Network
         </h2>
         <p className="mt-1 text-sm text-gray-500">
-          Visual representation of locations and weighted road connections
+          Dijkstra shortest-path visualization
         </p>
       </div>
 
@@ -139,12 +200,42 @@ export default function GraphVisualizer() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111820] shadow-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
+      <div className="rounded-xl border border-white/10 bg-[#17171f] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-white">
-              Network Map
-            </h3>
+            <h3 className="font-semibold">Algorithm Selected Route</h3>
+            <p className="mt-1 text-xs text-gray-400">
+              Automatically highlighted using the backend's Dijkstra path
+            </p>
+          </div>
+
+          {selectedPath.length > 0 ? (
+            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
+              ● Route Active
+            </span>
+          ) : (
+            <span className="rounded-full bg-white/5 px-3 py-1 text-xs text-gray-400">
+              No route generated
+            </span>
+          )}
+        </div>
+
+        {selectedPath.length > 0 && (
+          <>
+            <p className="mt-4 break-words text-sm leading-7 text-emerald-300">
+              {selectedPath.join(' → ')}
+            </p>
+            <p className="mt-2 text-xs text-gray-400">
+              {selectedPath.length - 1} road segments in the selected path
+            </p>
+          </>
+        )}
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#111820] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <div>
+            <h3 className="font-semibold text-white">Network Map</h3>
             <p className="text-xs text-gray-500">
               Drag nodes to rearrange · Zoom to explore
             </p>
@@ -169,7 +260,9 @@ export default function GraphVisualizer() {
             <Background color="#334155" gap={24} size={1} />
             <Controls />
             <MiniMap
-              nodeColor="#10b981"
+              nodeColor={node =>
+                selectedPath.includes(node.id) ? '#00ffad' : '#10b981'
+              }
               maskColor="rgba(0,0,0,0.65)"
               style={{ background: '#1e293b' }}
             />
@@ -179,13 +272,16 @@ export default function GraphVisualizer() {
         <div className="flex flex-wrap gap-6 border-t border-white/10 px-5 py-4 text-xs text-gray-400">
           <span className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-sm bg-emerald-500" />
-            Location Node
+            Location
           </span>
           <span className="flex items-center gap-2">
             <span className="h-[2px] w-5 bg-slate-400" />
-            Road / Edge
+            Other Roads
           </span>
-          <span>Labels represent edge weights</span>
+          <span className="flex items-center gap-2">
+            <span className="h-[3px] w-5 bg-emerald-400 shadow-[0_0_6px_#00ffad]" />
+            Dijkstra Route
+          </span>
         </div>
       </div>
     </div>
