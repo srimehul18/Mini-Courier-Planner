@@ -6,7 +6,7 @@ import ParcelManagement from './pages/ParcelManagement'
 import LocationManagement from './pages/LocationManagement'
 import RoutePlanner from './pages/RoutePlanner'
 import PerformancePage from './pages/PerformancePage'
-
+import GraphVisualizer from './pages/GraphVisualizer'
 
 function App() {
   const [activePage, setActivePage] = useState('overview')
@@ -81,6 +81,7 @@ function App() {
     ),
 
     locations: <LocationManagement />,
+    graph: <GraphVisualizer />,
     routes: <RoutePlanner result={result} />,
     performance: <PerformancePage />
   }
@@ -89,6 +90,7 @@ function App() {
     overview: 'Delivery Dashboard',
     parcels: 'Parcel Management',
     locations: 'Location Management',
+    graph: 'Graph Visualizer',
     routes: 'Route Planner',
     performance: 'Performance Analytics'
   }

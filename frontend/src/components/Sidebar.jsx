@@ -4,7 +4,8 @@ const navigation = [
   { id: 'parcels', label: 'Parcel Management', icon: '▤' },
   { id: 'locations', label: 'Location Management', icon: '⌖' },
   { id: 'routes', label: 'Route Planner', icon: '↗' },
-  { id: 'performance', label: 'Performance', icon: '▥' }
+  { id: 'performance', label: 'Performance', icon: '▥' },
+  { id: 'graph', label: 'Graph Visualizer', icon: '◎' }
 ]
 
 function Sidebar({ activePage, setActivePage }) {
